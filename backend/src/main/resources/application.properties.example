@@ -1,0 +1,44 @@
+# -------------------------------------------------------
+# SteamTracker — Backend Configuration
+# -------------------------------------------------------
+# Copy this file to application.properties and fill in
+# your credentials. Never commit application.properties.
+# -------------------------------------------------------
+
+# Application
+spring.application.name=backend
+
+# MongoDB
+# Default assumes a local MongoDB instance on the default port.
+# For a remote instance: mongodb://username:password@host:27017/steam_tracker
+spring.data.mongodb.uri=mongodb://localhost:27017/steam_tracker
+
+# -------------------------------------------------------
+# Steam API
+# Get your key at: https://steamcommunity.com/dev/apikey
+# Your Steam profile and game library must be set to Public.
+# -------------------------------------------------------
+steam.api.key=YOUR_STEAM_API_KEY_HERE
+
+# -------------------------------------------------------
+# IGDB (via Twitch Developer)
+# 1. Create a free Twitch account at https://twitch.tv
+# 2. Register an app at https://dev.twitch.tv/console
+#    - OAuth Redirect URL: http://localhost
+#    - Category: Application Integration
+# 3. Generate a Client Secret inside your registered app
+# 4. Paste the Client ID and Client Secret below
+# -------------------------------------------------------
+igdb.client-id=YOUR_TWITCH_CLIENT_ID_HERE
+igdb.client-secret=YOUR_TWITCH_CLIENT_SECRET_HERE
+
+# -------------------------------------------------------
+# Cache (Caffeine — in-memory, resets on restart)
+# Caches external API calls to Steam, Steam Store, and HLTB
+# to reduce latency and avoid rate limiting during syncs.
+# Adjust expireAfterWrite to control how stale cached data
+# can be before a fresh external API call is made.
+# -------------------------------------------------------
+spring.cache.type=caffeine
+spring.cache.cache-names=ownedGames,appDetails,hltbData
+spring.cache.caffeine.spec=maximumSize=500,expireAfterWrite=24h

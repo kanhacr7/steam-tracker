@@ -3,6 +3,7 @@ package com.steamtracker.backend.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.steamtracker.backend.model.Game;
+import com.steamtracker.backend.model.TimeToBeatSource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
@@ -74,7 +75,8 @@ public class IGDBService {
                 }
 
                 // Update the HLTB timestamp
-                game.setHltbLastUpdatedAt(Instant.now());
+                game.setLastSyncedAt(Instant.now());
+                game.setTimeToBeatSource(TimeToBeatSource.IGDB);
 
                 log.info("Enriched time-to-beat for '{}': Main={}h, +Extras={}h, 100%={}h (from {} submissions)",
                         game.getName(), timeData.getHastily(), timeData.getNormally(),

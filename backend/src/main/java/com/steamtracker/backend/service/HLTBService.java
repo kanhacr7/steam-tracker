@@ -3,6 +3,7 @@ package com.steamtracker.backend.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.steamtracker.backend.model.Game;
+import com.steamtracker.backend.model.TimeToBeatSource;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
@@ -64,6 +65,7 @@ public class HLTBService {
             if (completionist > 0) game.setHltbCompletionist(completionist);
 
             String updatedAt = node.path("lastUpdatedAt").asText(null);
+            game.setTimeToBeatSource(TimeToBeatSource.HLTB);
             if (updatedAt != null) {
                 try {
                     game.setHltbLastUpdatedAt(Instant.parse(updatedAt));

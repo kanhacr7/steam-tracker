@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-steam-bg text-steam-text font-body antialiased;
+  }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { @apply bg-steam-bg; }
+  ::-webkit-scrollbar-thumb { @apply bg-steam-border rounded-full; }
+  ::-webkit-scrollbar-thumb:hover { @apply bg-steam-muted; }
+}
+
+@layer components {
+  .card {
+    @apply bg-steam-card border border-steam-border rounded-xl overflow-hidden;
+  }
+
+  .btn-primary {
+    @apply bg-steam-accent text-steam-bg font-body font-semibold px-5 py-2.5 rounded-lg
+    hover:brightness-110 active:scale-95 transition-all duration-150 text-sm;
+  }
+
+  .btn-ghost {
+    @apply border border-steam-border text-steam-muted font-body text-sm px-5 py-2.5 rounded-lg
+    hover:border-steam-accent hover:text-steam-accent transition-all duration-150;
+  }
+
+  .stat-pill {
+    @apply bg-steam-surface border border-steam-border rounded-lg px-4 py-3 flex flex-col gap-0.5;
+  }
+
+  .shimmer {
+    background: linear-gradient(90deg, #1c1c21 25%, #2a2a33 50%, #1c1c21 75%);
+    background-size: 400px 100%;
+    @apply animate-shimmer;
+  }
+
+  .ttb-bar {
+    @apply h-1.5 rounded-full bg-steam-border overflow-hidden;
+  }
+  .ttb-bar-fill {
+    @apply h-full rounded-full transition-all duration-700;
+  }
+}

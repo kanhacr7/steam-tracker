@@ -1,11 +1,13 @@
 package com.steamtracker.backend.service;
 
+import com.steamtracker.backend.dto.TimeToBeatUpdateRequest;
 import com.steamtracker.backend.model.Game;
 import com.steamtracker.backend.repository.GameRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -95,7 +97,7 @@ public class GameService {
                 .filter(g -> g.getHltbMainStory() == null
                         && g.getHltbMainWithExtras() == null
                         && g.getHltbCompletionist() == null)
-                .collect(Collectors.toList());
+                .toList();
 
         log.info("Found {} games with no HLTB data for steamId={}", missingHltb.size(), steamId);
 
@@ -163,6 +165,62 @@ public class GameService {
                         "appId", g.getAppId(),
                         "hoursPlayed", g.getPlaytimeHours()
                 )).orElse(Map.of())
+        );
+    }
+
+    public Game updateTimeToBeat(String steamId, Long appId, TimeToBeatUpdateRequest request) {
+        Game game = gameRepository.findBySteamIdAndAppId(steamId, appId)
+                .orElseThrow(() -> new java.util.NoSuchElementException(
+                        "Game not found: steamId=" + steamId + ", appId=" + appId));
+
+        if (request.getTimeToBeatSource() == null) {
+            throw new IllegalArgumentException("timeToBeatSource must be provided (HLTB, IGDB, or MANUAL)");
+        }
+
+        // Only overwrite fields that were explicitly provided in the request
+        if (request.getHltbMainStory() != null) {
+            game.setHltbMainStory(request.getHltbMainStory());
+        }
+        if (request.getHltbMainWithExtras() != null) {
+            game.setHltbMainWithExtras(request.getHltbMainWithExtras());
+        }
+        if (request.getHltbCompletionist() != null) {
+            game.setHltbCompletionist(request.getHltbCompletionist());
+        }
+
+        game.setTimeToBeatSource(request.getTimeToBeatSource());
+        game.setLastSyncedAt(Instant.now());
+
+        Game saved = gameRepository.save(game);
+        log.info("TTB manually updated for appId={} steamId={} source={}", appId, steamId, request.getTimeToBeatSource());
+        return saved;
+    }
+
+    public Map<String, Object> syncPlaytimeOnly(String steamId) {
+        log.info("Syncing playtime only for steamId={}", steamId);
+
+        List<Game> fetchedGames = steamService.fetchOwnedGames(steamId);
+        int updated = 0;
+
+        for (Game fetched : fetchedGames) {
+            Optional<Game> existing = gameRepository.findBySteamIdAndAppId(steamId, fetched.getAppId());
+            if (existing.isPresent()) {
+                Game game = existing.get();
+                game.setPlaytimeForever(fetched.getPlaytimeForever());
+                game.setPlaytimeTwoWeeks(fetched.getPlaytimeTwoWeeks());
+                game.setPlaytimeHours(fetched.getPlaytimeHours());
+                game.setLastSyncedAt(Instant.now());
+                gameRepository.save(game);
+                updated++;
+            }
+            // Note: games not yet in DB are ignored — run full sync first
+        }
+
+        log.info("Playtime sync complete for steamId={} | updated={}", steamId, updated);
+        return Map.of(
+                "steamId", steamId,
+                "message", "Playtime sync complete",
+                "gamesUpdated", updated
         );
     }
 

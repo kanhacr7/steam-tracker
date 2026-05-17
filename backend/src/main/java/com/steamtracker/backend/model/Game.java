@@ -8,6 +8,9 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import java.time.Instant;
+import java.util.List;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -46,13 +49,13 @@ public class Game {
     private String detailedDescription;
 
     // Genres (e.g. "Action", "RPG")
-    private java.util.List<String> genres;
+    private List<String> genres;
 
     // Developer names
-    private java.util.List<String> developers;
+    private List<String> developers;
 
     // Publisher names
-    private java.util.List<String> publishers;
+    private List<String> publishers;
 
     // Release date string from Steam
     private String releaseDate;
@@ -64,7 +67,7 @@ public class Game {
     private Integer metacriticScore;
 
     // When this record was last synced
-    private java.time.Instant lastSyncedAt;
+    private Instant lastSyncedAt;
 
     // HowLongToBeat data
     private Integer hltbId;
@@ -72,5 +75,8 @@ public class Game {
     private Double hltbMainWithExtras;   // Main + extras hours
     private Double hltbCompletionist;    // 100% completionist hours
     private String hltbImageUrl;
-    private java.time.Instant hltbLastUpdatedAt;
+    private Instant hltbLastUpdatedAt;
+
+    // Add alongside the existing hltb* fields
+    private TimeToBeatSource timeToBeatSource;
 }

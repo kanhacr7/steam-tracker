@@ -1,5 +1,8 @@
 package com.steamtracker.backend.controller;
 
+import com.steamtracker.backend.dto.GameDTO;
+import com.steamtracker.backend.dto.TimeToBeatUpdateRequest;
+import com.steamtracker.backend.mapper.GameMapper;
 import com.steamtracker.backend.model.Game;
 import com.steamtracker.backend.service.GameService;
 import lombok.RequiredArgsConstructor;
@@ -14,10 +17,11 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/steam")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*") // Adjust for your frontend origin in production
+@CrossOrigin(origins = {"http://localhost:5173", "http://localhost:3000"})
 public class GameController {
 
     private final GameService gameService;
+    private final GameMapper gameMapper;
 
     /**
      * POST /api/steam/{steamId}/sync
@@ -33,17 +37,21 @@ public class GameController {
         ));
     }
 
+    @PostMapping("/{steamId}/sync/playtime")
+    public ResponseEntity<Map<String, Object>> syncPlaytime(@PathVariable String steamId) {
+        Map<String, Object> result = gameService.syncPlaytimeOnly(steamId);
+        return ResponseEntity.ok(result);
+    }
+
     /**
      * GET /api/steam/{steamId}/games
      * Returns all games stored in MongoDB for the given account.
      */
     @GetMapping("/{steamId}/games")
-    public ResponseEntity<List<Game>> getGames(@PathVariable String steamId) {
+    public ResponseEntity<List<GameDTO>> getGames(@PathVariable String steamId) {
         List<Game> games = gameService.getGamesForAccount(steamId);
-        if (games.isEmpty()) {
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.ok(games);
+        if (games.isEmpty()) return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(gameMapper.toDTOList(games));
     }
 
     /**
@@ -51,10 +59,11 @@ public class GameController {
      * Returns details for a specific game owned by the account.
      */
     @GetMapping("/{steamId}/games/{appId}")
-    public ResponseEntity<Game> getGameDetail(
+    public ResponseEntity<GameDTO> getGameDetail(
             @PathVariable String steamId,
             @PathVariable Long appId) {
         return gameService.getGameDetails(steamId, appId)
+                .map(gameMapper::toDTO)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -105,5 +114,47 @@ public class GameController {
     public ResponseEntity<Map<String, Object>> scrapeHltbMissing(@PathVariable String steamId) {
         Map<String, Object> result = gameService.enrichWithIGDB(steamId);
         return ResponseEntity.ok(result);
+    }
+
+    /**
+     * PATCH /api/steam/{steamId}/games/{appId}/timetobeat
+     * Manually update time-to-beat fields for a specific game.
+     * Only provided fields are updated; omitted fields are left unchanged.
+     *
+     * Example body:
+     * {
+     *   "hltbMainStory": 12.5,
+     *   "hltbMainWithExtras": 18.0,
+     *   "hltbCompletionist": 30.0,
+     *   "timeToBeatSource": "MANUAL"
+     * }
+     */
+    @PatchMapping("/{steamId}/games/{appId}/timetobeat")
+    public ResponseEntity<?> updateTimeToBeat(
+            @PathVariable String steamId,
+            @PathVariable Long appId,
+            @RequestBody TimeToBeatUpdateRequest request) {
+        try {
+            Game updated = gameService.updateTimeToBeat(steamId, appId, request);
+            return ResponseEntity.ok(gameMapper.toDTO(updated));
+        } catch (java.util.NoSuchElementException e) {
+            return ResponseEntity.notFound().build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/{steamId}/games/{appId}/description")
+    public ResponseEntity<Map<String, String>> getGameDescription(
+            @PathVariable String steamId,
+            @PathVariable Long appId) {
+        return gameService.getGameDetails(steamId, appId)
+                .map(g -> ResponseEntity.ok(Map.of(
+                        "appId", String.valueOf(g.getAppId()),
+                        "name", g.getName(),
+                        "detailedDescription", g.getDetailedDescription() != null
+                                ? g.getDetailedDescription() : ""
+                )))
+                .orElse(ResponseEntity.notFound().build());
     }
 }
